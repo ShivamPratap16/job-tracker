@@ -16,7 +16,7 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Public Sans","Segoe UI",system-ui,sans-serif}
 .card{max-width:460px;margin:0 auto;padding-inline:16px;padding-block:24px;display:grid;gap:12px}
 h1{font-family:"Bricolage Grotesque","Segoe UI",sans-serif;font-size:24px;margin:0}
-.status{font-weight:600}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.status{font-weight:600;margin:0}.status.ok{font-size:24px;font-weight:700}.ok{color:var(--ok)}.bad{color:var(--bad)}
 .muted{color:var(--muted);font-size:13.5px;margin:0;overflow-wrap:anywhere}
 label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 input,textarea{font:inherit;width:100%;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:9px 11px}
@@ -29,7 +29,7 @@ textarea{min-height:110px;resize:vertical}
 </head>
 <body>
 <main class="card">
-  <h1>Save to tracker</h1>
+  <h1 id="h">Save to tracker</h1>
   <p class="status" id="status">Saving…</p>
 
   <form id="login" hidden>
@@ -44,12 +44,7 @@ textarea{min-height:110px;resize:vertical}
     <div class="row" style="margin-top:8px"><button class="btn primary">Save lead</button></div>
   </form>
 
-  <form id="fix" hidden>
-    <label for="company">Company</label>
-    <input id="company" autocomplete="off">
-    <p class="muted" id="detail"></p>
-    <div class="row"><button class="btn primary">Done</button><a class="btn" href="/">Open tracker</a></div>
-  </form>
+  <p class="muted" id="detail" hidden></p>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -59,7 +54,11 @@ let lead = { url: q.get("url") || "", title: q.get("title") || "", text: q.get("
 let saved = null;
 
 function setStatus(t, cls){ const s = $("status"); s.textContent = t; s.className = "status " + (cls || ""); }
-function finish(){ if (window.opener) window.close(); else location.href = "/"; }
+// Close the popup (laptop) or go back to the app you shared from (phone).
+function finish(){
+  window.close();
+  setTimeout(() => { if (history.length > 1) history.back(); else $("detail").textContent += " · You can close this."; }, 300);
+}
 
 async function call(path, method, body){
   const r = await fetch(path, { method, headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -75,10 +74,10 @@ async function save(){
   try {
     const j = await call("/api/ingest", "POST", { lead });
     saved = j.app;
-    setStatus(j.duplicate ? "Already in your tracker." : "Saved as a lead ✓", "ok");
-    $("login").hidden = true; $("manual").hidden = true; $("fix").hidden = false;
-    $("company").value = saved.company;
-    $("detail").textContent = [saved.source, saved.email, saved.sourceUrl].filter(Boolean).join(" · ");
+    setStatus(j.duplicate ? "Already saved ✓" : "Saved ✓", "ok");
+    $("login").hidden = true; $("manual").hidden = true; $("detail").hidden = false;
+    $("detail").textContent = [saved.company, saved.source].filter(Boolean).join(" · ");
+    setTimeout(finish, 1200);
   } catch (e) {
     if (e.status === 401) { token = ""; try { localStorage.removeItem("tracker-token"); } catch (x) {} $("login").hidden = false; setStatus("That password didn't work.", "bad"); }
     else setStatus("Couldn't save: " + e.message, "bad");
@@ -87,15 +86,6 @@ async function save(){
 
 $("login").addEventListener("submit", (e) => { e.preventDefault(); token = $("token").value.trim(); try { localStorage.setItem("tracker-token", token); } catch (x) {} save(); });
 $("manual").addEventListener("submit", (e) => { e.preventDefault(); const t = $("paste").value.trim(); lead = { url: (t.match(/https?:\/\/\S+/) || [""])[0], title: "", text: t }; save(); });
-$("fix").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const company = $("company").value.trim();
-  if (saved && company && company !== saved.company) {
-    try { await call("/api/applications?id=" + encodeURIComponent(saved.id), "PATCH", { company, notes: "" }); }
-    catch (err) { setStatus("Couldn't rename: " + err.message, "bad"); return; }
-  }
-  finish();
-});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 save();
 </script>

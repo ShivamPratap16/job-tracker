@@ -205,7 +205,7 @@ $("batch").addEventListener("change", e => { batch = e.target.value; render(); }
 $("refresh").addEventListener("click", () => load().then(() => toast("Up to date")));
 $("logout").addEventListener("click", () => { token = ""; try { localStorage.removeItem("tracker-token"); } catch (e) {} load(); });
 $("gate").addEventListener("submit", e => { e.preventDefault(); token = $("token").value.trim(); try { localStorage.setItem("tracker-token", token); } catch (e) {} load(); });
-$("bm").href = "javascript:(()=>{const s=String(getSelection()).slice(0,1500);open('" + location.origin + "/share.html?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+'&text='+encodeURIComponent(s),'jt','width=440,height=560')})()";
+$("bm").href = "javascript:(()=>{const s=String(getSelection()).slice(0,1500);open('" + location.origin + "/share.html?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+'&text='+encodeURIComponent(s),'jt','width=340,height=220')})()";
 $("bm").addEventListener("click", e => { e.preventDefault(); toast("Drag this button to your bookmarks bar"); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 $("f-status").innerHTML = STATUSES.map(s => `<option value="${s}">${LABEL[s]}</option>`).join("");
