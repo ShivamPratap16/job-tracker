@@ -5,7 +5,7 @@ and Claude can edit it from the terminal through the same API.
 
 - `public/index.html`: the tracker page (password-protected)
 - `api/applications.js`: one Vercel function: `GET`, `POST`, `PATCH`, `DELETE /api/applications`
-- `lib/store.js`: Upstash Redis in production, `data/local-db.json` locally
+- `lib/store.js`: Neon Postgres (or Upstash Redis) in production, `data/local-db.json` locally
 - `data/seed.js`: starting data (87 companies, imported 2026-10-14)
 - `scripts/tracker.mjs`: CLI used by Claude to make changes
 
@@ -14,9 +14,9 @@ and Claude can edit it from the terminal through the same API.
 | Name | Value |
 |---|---|
 | `APP_TOKEN` | Any long random password. You type it once on the page. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added automatically when you connect an **Upstash Redis** database under the project's **Storage** tab. |
+| `DATABASE_URL` | Added automatically when you connect **Neon Postgres** (free plan) under the project's **Storage** tab. |
 
-Without the Redis variables the API falls back to a file, which does **not** persist on Vercel.
+Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) also works. Without a database the API refuses to run on Vercel.
 
 ## Local
 

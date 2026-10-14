@@ -17,7 +17,7 @@ after(() => fake.close());
 
 process.env.KV_REST_API_URL = `http://localhost:${fake.address().port}`;
 process.env.KV_REST_API_TOKEN = "redis-secret";
-const { getAll, saveAll, backend } = await import("../lib/store.js");
+const { getAll, saveAll, backend } = await import("../lib/store.js?redis");
 
 test("uses Redis when the Vercel KV variables are set", async () => {
   assert.equal(backend(), "redis");
