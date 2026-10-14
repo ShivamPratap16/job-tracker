@@ -55,3 +55,9 @@ Follow-up is due 6 working days after `sentAt` while the status is `sent`.
 - **Bookmarklet**: the "Save to tracker" button in the page's *Capture* panel does the same on a laptop.
 - **Claude**: `npm run tracker -- leads` lists leads to process; `npm run tracker -- ingest emails.json` pushes emails
   Claude read through the Gmail connector.
+
+## Chrome extension (laptop)
+
+`extension/` saves the current page with one click or **Alt+Shift+S** and shows a small notice in the page (no popup).
+Install: `chrome://extensions` → Developer mode → **Load unpacked** → pick the `extension` folder.
+It needs `extension/config.js` (git-ignored; copy `config.example.js` and put your APP_TOKEN in it).

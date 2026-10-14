@@ -11,3 +11,6 @@ data/local-db.json
 .agents/
 .claude/
 skills-lock.json
+
+# extension secret
+extension/config.js
