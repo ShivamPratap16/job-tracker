@@ -39,7 +39,7 @@ export default async function handler(req, res) {
       const b = body(req);
       const updates = id ? [{ ...b, id }] : b.updates;
       if (!Array.isArray(updates) || !updates.length) throw new HttpError(400, "send ?id=<id> or {updates:[{id,...}]}");
-      const source = req.headers["x-source"] === "agent" ? "agent" : "web";
+      const source = ["agent", "gmail"].includes(req.headers["x-source"]) ? req.headers["x-source"] : "web";
       const next = [...apps];
       const changed = [];
       for (const { id: uid, ...patch } of updates) {

@@ -61,3 +61,11 @@ Follow-up is due 6 working days after `sentAt` while the status is `sent`.
 `extension/` saves the current page with one click or **Alt+Shift+S** and shows a small notice in the page (no popup).
 Install: `chrome://extensions` → Developer mode → **Load unpacked** → pick the `extension` folder.
 It needs `extension/config.js` (git-ignored; copy `config.example.js` and put your APP_TOKEN in it).
+
+## Gmail drafts with your resume
+
+The Apps Script also turns every queued email (status `to_send` with a `draft`) into a Gmail draft with the resume from
+Google Drive attached (`RESUME_FILE_ID` script property), saves the draft link on the row ("Open draft in Gmail"), and
+marks the row `sent` once an email to that address shows up in Sent. If Claude rewrites an email, the old draft is
+deleted and a new one is made. Run `makeDraftsNow` in the script editor to skip the 15-minute wait.
+`scripts/simulate-gmail-script.cjs` runs the script locally with Gmail and Drive faked.

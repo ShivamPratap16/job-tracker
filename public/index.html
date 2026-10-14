@@ -220,10 +220,12 @@ function mailBlock(a){
     <div class="subj"><span>Subject</span>${esc(a.subject)}</div>
     <details><summary>Read the email</summary><div class="text">${esc(a.draft)}</div></details>
     <div class="acts">
-      <a class="btn ${wasOpened ? "" : "primary"}" href="${esc(gmailUrl(a))}" target="_blank" rel="noopener" data-open="1">${wasOpened ? "Opened in Gmail" : "Open in Gmail"}</a>
+      ${a.gmailDraftUrl
+        ? `<a class="btn ${wasOpened ? "" : "primary"}" href="${esc(a.gmailDraftUrl)}" target="_blank" rel="noopener" data-open="1">${wasOpened ? "Opened draft" : "Open draft in Gmail"}</a>`
+        : `<a class="btn ${wasOpened ? "" : "primary"}" href="${esc(gmailUrl(a))}" target="_blank" rel="noopener" data-open="1">${wasOpened ? "Opened in Gmail" : "Open in Gmail"}</a>`}
       <button class="btn" data-copy="1">Copy email</button>
       <button class="btn ${wasOpened ? "go" : ""}" data-sent="1">Mark sent</button>
-      <small>Attach your resume before sending.</small>
+      <small>${a.gmailDraftUrl ? "Resume attached · just press Send · marked sent automatically" : lastSync ? "Draft with resume appears after the next Gmail sync (15 min). Or attach it yourself." : "Attach your resume before sending."}</small>
     </div></div>`;
 }
 

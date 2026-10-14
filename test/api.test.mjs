@@ -141,3 +141,15 @@ test("drafts: subject and email text are stored, length-checked, and kept out of
   assert.equal(sent.body.updated[0].sentAt.length, 10);
   assert.ok(sent.body.updated[0].followUpDue);
 });
+
+test("gmail drafts: rewriting an email retires its Gmail draft; draft fields don't clutter history", async () => {
+  await call("PATCH", "?id=devstree", { subject: "S", draft: "D" });
+  const made = await call("PATCH", "?id=devstree", { gmailDraftId: "r1", gmailDraftUrl: "https://mail.google.com/x" });
+  assert.equal(made.body.updated[0].history.at(-1).text, "Gmail draft with resume created");
+  const rw = await call("PATCH", "?id=devstree", { draft: "D2" });
+  assert.equal(rw.body.updated[0].gmailDraftStale, "r1");
+  assert.equal(rw.body.updated[0].gmailDraftId, "");
+  const cleared = await call("PATCH", "?id=devstree", { gmailDraftStale: "" });
+  assert.equal(cleared.body.updated[0].gmailDraftStale, "");
+  assert.notEqual(cleared.body.updated[0].history.at(-1).text, "");
+});
