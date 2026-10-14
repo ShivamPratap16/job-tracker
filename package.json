@@ -2,7 +2,7 @@
   "name": "job-tracker",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": { "node": "22.x" },
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
     "test": "node --test \"test/*.test.mjs\"",
