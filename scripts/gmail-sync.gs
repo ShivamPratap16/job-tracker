@@ -137,7 +137,9 @@ function syncDrafts(url, token) {
         blob = blob || DriveApp.getFileById(fileId).getBlob();
         var d = GmailApp.createDraft(a.email, a.subject || '', a.draft, { htmlBody: toHtml_(a.draft), attachments: [blob] });
         u.gmailDraftId = d.getId();
-        u.gmailDraftUrl = 'https://mail.google.com/mail/u/0/#drafts?compose=' + d.getMessage().getId();
+        // Same link format Gmail itself uses for a draft: thread id in decimal + draft id.
+        u.gmailDraftUrl = 'https://mail.google.com/mail/u/0/#drafts?compose=thread-f:' +
+          BigInt('0x' + d.getMessage().getThread().getId()).toString() + '%2Bmsg-a:' + d.getId();
         created++;
       }
     }

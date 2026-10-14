@@ -153,3 +153,8 @@ test("gmail drafts: rewriting an email retires its Gmail draft; draft fields don
   assert.equal(cleared.body.updated[0].gmailDraftStale, "");
   assert.notEqual(cleared.body.updated[0].history.at(-1).text, "");
 });
+
+test("gmail drafts: old-style draft links are converted to Gmail's own format", async () => {
+  const r = await call("PATCH", "?id=tecorb", { gmailDraftId: "r8777992915502159497", gmailDraftUrl: "https://mail.google.com/mail/u/0/#drafts?compose=1a13bb42652b005e" });
+  assert.equal(r.body.updated[0].gmailDraftUrl, "https://mail.google.com/mail/u/0/#drafts?compose=thread-f:1879051363383181406%2Bmsg-a:r8777992915502159497");
+});

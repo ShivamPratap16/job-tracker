@@ -13,7 +13,7 @@ const UrlFetchApp = { fetch(url, o) {
 const msg = (m) => ({ getTo: () => m.to, getCc: () => "", getDate: () => new Date(m.date), getFrom: () => m.from || "", getId: () => m.id, getSubject: () => "", getPlainBody: () => "" });
 const GmailApp = {
   search(q) { if (q.startsWith("in:sent")) return [{ getMessages: () => sentMsgs.map(msg) }]; return []; },
-  createDraft(to, su, body, opt) { const id = "r" + nextId++; drafts[id] = { to, su, body, opt }; return { getId: () => id, getMessage: () => ({ getId: () => "msg" + id }) }; },
+  createDraft(to, su, body, opt) { const id = "r" + nextId++; drafts[id] = { to, su, body, opt }; return { getId: () => id, getMessage: () => ({ getId: () => "1a13bb42652b005e", getThread: () => ({ getId: () => "1a13bb42652b005e" }) }) }; },
   getDraft(id) { if (!drafts[id]) throw new Error("no draft"); return { getMessage: () => ({}), deleteDraft: () => { delete drafts[id]; } }; },
 };
 let driveAsked = null;
