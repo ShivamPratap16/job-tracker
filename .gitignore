@@ -6,3 +6,8 @@ data/local-db.json
 
 .vercel
 .env*
+
+# added by Vercel/Neon agent-skill install
+.agents/
+.claude/
+skills-lock.json
