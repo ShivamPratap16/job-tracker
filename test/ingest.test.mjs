@@ -16,7 +16,7 @@ test("portal confirmations become 'applied' rows with the portal as source", () 
     mail("Careers <careers@freshworks.com>", "Thanks for applying to Freshworks", ""),
   ]);
   const by = (c) => apps.find((a) => a.company === c);
-  assert.deepEqual(summary.created, ["Razorpay (LinkedIn)", "Zeta Suite (Naukri)", "Postman (Greenhouse)", "Acko (Indeed)", "Freshworks (Company site)"]);
+  assert.deepEqual(summary.created, ["Razorpay (LinkedIn)", "Zeta Suite – Java Developer (Naukri)", "Postman – Software Engineer I (Greenhouse)", "Acko (Indeed)", "Freshworks (Company site)"]);
   assert.equal(by("Zeta Suite").role, "Java Developer");
   assert.equal(by("Postman").role, "Software Engineer I");
   assert.equal(by("Razorpay").status, "applied");
@@ -109,4 +109,58 @@ test("parseConfirmation reads the body when the subject is generic", () => {
 test("generic page titles are not stored as post text", () => {
   const r = ingestLead(base(), { title: "Post | LinkedIn", text: "Zomato is hiring", url: "https://www.linkedin.com/posts/q" });
   assert.equal(r.app.post, "Zomato is hiring");
+});
+
+// Regression cases taken from real confirmation emails (Oct 2026).
+test("real-world: LinkedIn + company ATS emails for one application become one row", () => {
+  const { apps } = ingestEmails(base(), [
+    mail("jobs-noreply@linkedin.com", "Shivam, your application was sent to Swiggy", "Your application was sent to Swiggy", "2026-10-09T22:00:30Z"),
+    mail("notification@careers.swiggy.in", "Welcome! Your Application for Software Dev Engineer I at SWIGGY is Received", "Dear Shivam, Thank you for applying", "2026-10-09T22:00:58Z"),
+  ]);
+  const rows = apps.filter((a) => /swiggy/i.test(a.company));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].role, "Software Dev Engineer I");
+});
+
+test("real-world: a later rejection updates the earlier LinkedIn application", () => {
+  const { apps } = ingestEmails(base(), [
+    mail("jobs-noreply@linkedin.com", "Shivam, your application was sent to Verloop.io", "", "2026-09-29T10:06:00Z"),
+    mail("mrugal.raut@verloop.pyjamahr.com", "Thank you for applying with Verloop.io", "Thank you for giving us the opportunity to consider you. Unfortunately, we will not be moving forward", "2026-10-13T11:17:26Z"),
+  ]);
+  const rows = apps.filter((a) => /verloop/i.test(a.company));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].status, "rejected");
+});
+
+test("real-world: rejections and test invites inside confirmations, Pvt. Ltd names, sender-only companies", () => {
+  const { apps } = ingestEmails(base(), [
+    mail("no-reply@stripe.com", "Your application for our Software Engineer, Intern role at Stripe", "Thank you so much for your application. Unfortunately we are going in a direction that better fits"),
+    mail("rutuja.nerkar_ch@external.swiggy.in", "Your application with Swiggy for SDE I - Golang + AI", "We have received your application and are pleased to move you to the next stage. An online HackerEarth assessment"),
+    mail("notification@smartrecruiters.com", "Thank you for applying to Vivify Healthcare Pvt. Ltd.", ""),
+    mail("elevate@careers.linde.com", "Careers at Linde - Your application", "Thank you for your interest in Linde! We have received your application"),
+  ]);
+  const by = (re) => apps.find((a) => re.test(a.company));
+  assert.equal(by(/stripe/i).status, "rejected");
+  assert.equal(by(/stripe/i).role, "Software Engineer, Intern");
+  assert.equal(by(/swiggy/i).status, "interview");
+  assert.equal(by(/vivify/i).company, "Vivify Healthcare Pvt Ltd");
+  assert.equal(by(/linde/i).company, "Linde");
+});
+
+test("real-world: reminders, digests and 'viewed' notices are not applications", () => {
+  const { summary } = ingestEmails(base(), [
+    mail("talentjourney@brillio.com", "Brillio: Complete Your Application – We Look Forward to Moving Ahead", "Thank you for applying to Brillio"),
+    mail("reviews@ambitionbox.com", "Reviews & Salaries of Capgemini, and Other Companies you Applied to", ""),
+    mail("jobs-noreply@linkedin.com", "Your application was viewed by Asymmetric Labs", ""),
+    mail("jobalerts@alerts.hireft.com", "Our AI could've applied to 144 jobs for you today", ""),
+  ]);
+  assert.equal(summary.created.length + summary.updated.length, 0);
+});
+
+test("real-world: an auto-acknowledgment of a cold email doesn't create a new row", () => {
+  const { apps, summary } = ingestEmails(base(), [
+    mail("haimanty.sarkar@radixweb.com", "We have received your application", "Thank you for your application. We appreciate your interest in RADIX SOFTWARE SERVICES PRIVATE LIMITED."),
+  ]);
+  assert.equal(summary.created.length, 0);
+  assert.match(apps.find((a) => a.id === "radixweb").notes, /acknowledgment/);
 });
