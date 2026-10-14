@@ -130,3 +130,14 @@ test("share page and manifest are served", async () => {
   const m = await (await fetch(base + "/manifest.webmanifest")).json();
   assert.equal(m.share_target.action, "/share.html");
 });
+
+test("drafts: subject and email text are stored, length-checked, and kept out of history text", async () => {
+  const r = await call("PATCH", "?id=concetto-labs", { subject: "Backend Developer (Fresher 2026)", draft: "Hi team,\n\nI'm Shivam..." });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.updated[0].draft, "Hi team,\n\nI'm Shivam...");
+  assert.equal(r.body.updated[0].history.at(-1).text.includes("I'm Shivam"), false);
+  assert.equal((await call("PATCH", "?id=concetto-labs", { draft: "x".repeat(5001) })).status, 400);
+  const sent = await call("PATCH", "?id=concetto-labs", { status: "sent" });
+  assert.equal(sent.body.updated[0].sentAt.length, 10);
+  assert.ok(sent.body.updated[0].followUpDue);
+});
