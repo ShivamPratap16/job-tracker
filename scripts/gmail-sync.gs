@@ -3,8 +3,9 @@
  * Every 15 minutes it:
  *  - sends new job-related emails (application confirmations, replies, bounces) to your tracker,
  *  - turns each email Claude queued in the tracker into a Gmail draft with your resume attached,
- *  - marks a row "sent" once you've sent that email.
- * It never sends email. The only thing it deletes is its own drafts after Claude rewrote that email.
+ *  - marks a row "sent" once you've sent that email,
+ *  - emails you a short "what to do today" summary every morning around 9 AM.
+ * The only email it sends is that summary, to you. The only thing it deletes is its own drafts after Claude rewrote that email.
  *
  * Setup (once):
  *  1. Go to https://script.google.com -> New project. Paste this whole file. Save.
@@ -32,6 +33,7 @@ var QUERY = [
 function setup() {
   stop();
   ScriptApp.newTrigger('syncNow').timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger('morningSummary').timeBased().atHour(9).everyDays(1).inTimezone('Asia/Kolkata').create();
   // First run looks back 7 days so recent portal applications are picked up too.
   PropertiesService.getScriptProperties().setProperty('LAST_SYNC', String(Math.floor(Date.now() / 1000) - 7 * 86400));
   syncNow();
@@ -148,6 +150,18 @@ function syncDrafts(url, token) {
 
   if (updates.length) api_(url, token, 'patch', '/api/applications', { updates: updates });
   console.log('Drafts created: ' + created + ', rows updated: ' + updates.length);
+}
+
+// ---- Morning summary (runs daily around 9 AM IST; run it by hand to see one now) ----
+
+function morningSummary() {
+  var props = PropertiesService.getScriptProperties();
+  var url = props.getProperty('TRACKER_URL').replace(/\/$/, ''), token = props.getProperty('TRACKER_TOKEN');
+  try { syncNow(); } catch (e) { console.log('Sync before summary failed: ' + e); } // freshest numbers
+  var s = api_(url, token, 'get', '/api/summary');
+  var me = Session.getActiveUser().getEmail();
+  GmailApp.sendEmail(me, s.subject, s.text, { htmlBody: s.html, name: 'Job Tracker' });
+  console.log('Sent: ' + s.subject);
 }
 
 // Run this by hand to create drafts right away instead of waiting for the next 15-minute run.

@@ -6,6 +6,7 @@ import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import handler from "../api/applications.js";
 import ingest from "../api/ingest.js";
+import summary from "../api/summary.js";
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json" };
@@ -15,7 +16,7 @@ export function start(port = Number(process.env.PORT) || 3000) {
     // Minimal shim of Vercel's Node helpers.
     res.status = (c) => { res.statusCode = c; return res; };
     res.json = (o) => { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(o)); };
-    const api = req.url.startsWith("/api/applications") ? handler : req.url.startsWith("/api/ingest") ? ingest : null;
+    const api = req.url.startsWith("/api/applications") ? handler : req.url.startsWith("/api/ingest") ? ingest : req.url.startsWith("/api/summary") ? summary : null;
     if (api) {
       let raw = "";
       for await (const c of req) raw += c;
