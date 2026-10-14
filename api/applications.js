@@ -4,25 +4,9 @@
 // PATCH  /api/applications            -> change many ({updates:[{id, ...fields}]}), all-or-nothing
 // DELETE /api/applications?id=<id>    -> remove one
 // Every request needs "Authorization: Bearer <APP_TOKEN>".
-import { timingSafeEqual } from "node:crypto";
-import { getAll, saveAll, backend } from "../lib/store.js";
+import { getAll, saveAll, backend, getDoc } from "../lib/store.js";
+import { authorized, body } from "../lib/http.js";
 import { createApp, applyPatch, followUpDate, HttpError } from "../lib/logic.js";
-
-function authorized(req) {
-  const expected = process.env.APP_TOKEN;
-  if (!expected) throw new HttpError(500, "APP_TOKEN is not set on the server");
-  const got = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-  const a = Buffer.from(got), b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-function body(req) {
-  if (!req.body) return {};
-  if (typeof req.body === "string") {
-    try { return JSON.parse(req.body); } catch { throw new HttpError(400, "body must be JSON"); }
-  }
-  return req.body;
-}
 
 const withFollowUp = (a) => ({ ...a, followUpDue: followUpDate(a) });
 
@@ -35,7 +19,8 @@ export default async function handler(req, res) {
     const apps = await getAll();
 
     if (req.method === "GET") {
-      return res.status(200).json({ backend: backend(), applications: apps.map(withFollowUp) });
+      const sync = await getDoc("sync", {});
+      return res.status(200).json({ backend: backend(), lastSync: sync.lastSync || null, applications: apps.map(withFollowUp) });
     }
 
     if (req.method === "POST") {

@@ -97,3 +97,36 @@ test("page is served", async () => {
   assert.equal(r.status, 200);
   assert.match(await r.text(), /<title>Job Hunt Tracker<\/title>/);
 });
+
+const ingest = (body, token = "test-token") =>
+  fetch(`${base}/api/ingest`, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(async (r) => ({ status: r.status, body: await r.json() }));
+
+test("ingest: auth, Gmail emails, sync time, and dedupe across calls", async () => {
+  assert.equal((await ingest({ emails: [] }, "nope")).status, 401);
+  const emails = [{ id: "g1", threadId: "t1", from: "LinkedIn <jobs-noreply@linkedin.com>", subject: "Shivam, your application was sent to Zepto", date: "2026-10-15T06:00:00Z", body: "" }];
+  const r1 = await ingest({ emails });
+  assert.deepEqual(r1.body.created, ["Zepto (LinkedIn)"]);
+  const r2 = await ingest({ emails });
+  assert.equal(r2.body.created.length, 0);
+  const list = (await call("GET")).body;
+  assert.ok(list.lastSync);
+  assert.equal(list.applications.find((a) => a.company === "Zepto").status, "applied");
+});
+
+test("ingest: shared lead is saved once", async () => {
+  const lead = { url: "https://www.linkedin.com/posts/xyz", text: "Meesho is hiring backend interns" };
+  const a = await ingest({ lead });
+  assert.equal(a.status, 201);
+  assert.equal(a.body.app.company, "Meesho");
+  assert.equal(a.body.app.status, "lead");
+  const b = await ingest({ lead });
+  assert.equal(b.body.duplicate, true);
+  assert.equal((await ingest({ nothing: 1 })).status, 400);
+});
+
+test("share page and manifest are served", async () => {
+  assert.equal((await fetch(base + "/share.html")).status, 200);
+  const m = await (await fetch(base + "/manifest.webmanifest")).json();
+  assert.equal(m.share_target.action, "/share.html");
+});

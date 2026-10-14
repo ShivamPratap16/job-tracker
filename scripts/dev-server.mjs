@@ -5,20 +5,22 @@ import { readFile } from "node:fs/promises";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import handler from "../api/applications.js";
+import ingest from "../api/ingest.js";
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 
 export function start(port = Number(process.env.PORT) || 3000) {
   const server = createServer(async (req, res) => {
     // Minimal shim of Vercel's Node helpers.
     res.status = (c) => { res.statusCode = c; return res; };
     res.json = (o) => { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(o)); };
-    if (req.url.startsWith("/api/applications")) {
+    const api = req.url.startsWith("/api/applications") ? handler : req.url.startsWith("/api/ingest") ? ingest : null;
+    if (api) {
       let raw = "";
       for await (const c of req) raw += c;
       req.body = raw || undefined;
-      return handler(req, res);
+      return api(req, res);
     }
     const path = req.url === "/" ? "/index.html" : req.url.split("?")[0];
     try {

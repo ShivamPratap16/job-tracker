@@ -5,6 +5,8 @@
 //   node scripts/tracker.mjs set <id> status=interview "notes=Round 1 on 20 Oct, 11am"
 //   node scripts/tracker.mjs add company="Acme" email=hr@acme.com city=Pune
 //   node scripts/tracker.mjs bulk changes.json      ({"updates":[{"id":"...","status":"..."}]})
+//   node scripts/tracker.mjs ingest emails.json     ({"emails":[{id, threadId, from, subject, date, body}]})
+//   node scripts/tracker.mjs leads                  (shared posts waiting to be processed)
 // Reads TRACKER_URL and TRACKER_TOKEN from the environment or from .env.local.
 import { readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -21,8 +23,8 @@ const BASE = (process.env.TRACKER_URL || "http://localhost:3000").replace(/\/$/,
 const TOKEN = process.env.TRACKER_TOKEN;
 if (!TOKEN) { console.error("Set TRACKER_TOKEN (same value as APP_TOKEN in Vercel)."); process.exit(1); }
 
-async function call(method, qs = "", body) {
-  const r = await fetch(`${BASE}/api/applications${qs}`, {
+async function call(method, qs = "", body, path = "/api/applications") {
+  const r = await fetch(`${BASE}${path}${qs}`, {
     method,
     headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json", "X-Source": "agent" },
     body: body ? JSON.stringify(body) : undefined,
@@ -50,6 +52,15 @@ if (cmd === "list") {
 } else if (cmd === "bulk") {
   const { updated } = await call("PATCH", "", JSON.parse(readFileSync(args[0], "utf8")));
   updated.forEach((a) => console.log("updated:", line(a)));
+} else if (cmd === "ingest") {
+  console.log(JSON.stringify(await call("POST", "", JSON.parse(readFileSync(args[0], "utf8")), "/api/ingest"), null, 2));
+} else if (cmd === "leads") {
+  const { applications } = await call("GET");
+  for (const a of applications.filter((x) => x.status === "lead")) {
+    console.log(`
+${a.id} | ${a.company} | ${a.source} | ${a.sourceUrl || ""}${a.email ? " | " + a.email : ""}
+  ${(a.post || "").slice(0, 400)}`);
+  }
 } else {
-  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 8).join("\n"));
+  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 10).join("\n"));
 }

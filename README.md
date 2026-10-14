@@ -42,3 +42,16 @@ npm run tracker -- add company="Acme" email=hr@acme.com city=Pune
 
 Statuses: `to_send, sent, replied, interview, offer, rejected, bounced, closed`.
 Follow-up is due 6 working days after `sentAt` while the status is `sent`.
+
+## Automatic capture
+
+- **Gmail sync** (`scripts/gmail-sync.gs`, a Google Apps Script in your own Google account): every 15 minutes it sends new
+  application confirmations (LinkedIn, Naukri, Indeed, Greenhouse, Lever, Workday, …), replies and bounces to
+  `POST /api/ingest`. The server (`lib/ingest.js`) adds portal applications as `applied`, moves cold-email rows to
+  `replied` / `interview` / `rejected` / `offer` / `bounced`, ignores job alerts, never moves a status backwards, and skips
+  messages it has already seen. Setup steps are at the top of the script.
+- **Share button**: the site is an installable app (`manifest.webmanifest`). On Android, install it from Chrome, then use
+  *Share → Job Tracker* in the LinkedIn or X app. Shared posts become `lead` rows (`/share.html`).
+- **Bookmarklet**: the "Save to tracker" button in the page's *Capture* panel does the same on a laptop.
+- **Claude**: `npm run tracker -- leads` lists leads to process; `npm run tracker -- ingest emails.json` pushes emails
+  Claude read through the Gmail connector.

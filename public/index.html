@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Job Hunt Tracker</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2747b8">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -13,7 +17,7 @@
 :root{
   --bg:#f4f5f7; --surface:#fff; --fg:#17202a; --muted:#5b6673; --line:#dde1e7;
   --accent:#2747b8; --accent-ink:#fff; --accent-soft:#e6ebfa;
-  --s-to_send:#6b7380; --s-sent:#2747b8; --s-replied:#8a5a00; --s-interview:#7a3db8; --s-offer:#1d7a4e;
+  --s-lead:#0e7490; --s-applied:#3d5bd9; --s-to_send:#6b7380; --s-sent:#2747b8; --s-replied:#8a5a00; --s-interview:#7a3db8; --s-offer:#1d7a4e;
   --s-rejected:#a8323a; --s-bounced:#a8323a; --s-closed:#6b7380; --warn-soft:#fff4dc;
   --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
   --f-body:"Public Sans","Segoe UI",system-ui,sans-serif;
@@ -23,7 +27,7 @@
 @media (prefers-color-scheme:dark){:root{
   --bg:#11151b; --surface:#1a2029; --fg:#e7ebf0; --muted:#97a2b0; --line:#2b3340;
   --accent:#8aa2ff; --accent-ink:#0d1220; --accent-soft:#232c45;
-  --s-to_send:#97a2b0; --s-sent:#8aa2ff; --s-replied:#f0b84d; --s-interview:#c49bff; --s-offer:#5fd19a;
+  --s-lead:#5ccbe0; --s-applied:#a9bbff; --s-to_send:#97a2b0; --s-sent:#8aa2ff; --s-replied:#f0b84d; --s-interview:#c49bff; --s-offer:#5fd19a;
   --s-rejected:#ff8a8f; --s-bounced:#ff8a8f; --s-closed:#97a2b0; --warn-soft:#3a2f14; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -39,7 +43,7 @@ input,select,textarea{border:1px solid var(--line);background:var(--surface);bor
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .gate{max-width:420px;margin:12vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:grid;gap:12px}
 .err{color:var(--s-rejected);font-size:14px;min-height:1em;margin:0}
-.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
 .pipe button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;cursor:pointer;display:grid;gap:2px}
 .pipe button[aria-pressed="true"]{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
 .pipe b{font-family:var(--f-display);font-size:24px;font-variant-numeric:tabular-nums}
@@ -57,6 +61,11 @@ input,select,textarea{border:1px solid var(--line);background:var(--surface);bor
 .dates .late{color:var(--s-replied);font-weight:600}
 .status select{width:100%;font-weight:600;color:var(--c)}
 .notes{grid-column:1/-1;display:grid;gap:4px}
+.post{grid-column:1/-1;margin:0;font-size:13.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:10px;overflow-wrap:anywhere}
+.capture{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.capture summary{cursor:pointer;font-weight:600}
+.capture ol{margin:10px 0 0;padding-left:20px;display:grid;gap:10px}
+.bm{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:5px 12px;font-weight:600;text-decoration:none;cursor:grab}
 .notes textarea{width:100%;min-height:38px;resize:vertical;font-size:13.5px}
 .notes small{color:var(--muted);font-size:12px}
 details.hist{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
@@ -79,9 +88,18 @@ details.hist ol{margin:6px 0 0;padding-left:18px}
   <section class="due" id="due" hidden></section>
   <div class="tools">
     <input type="search" id="q" placeholder="Search company, email, city or notes" aria-label="Search">
-    <select id="batch" aria-label="Batch"><option value="">All batches</option><option value="1">Batch 1</option><option value="2">Batch 2</option><option value="manual">Added later</option></select>
+    <select id="batch" aria-label="Batch"><option value="">All batches</option><option value="1">Batch 1</option><option value="2">Batch 2</option><option value="portal">Portal applications</option><option value="lead">Leads</option><option value="manual">Added by hand</option></select>
   </div>
   <main class="list" id="list"></main>
+  <details class="capture" id="capture">
+    <summary>Capture applications automatically</summary>
+    <ol>
+      <li><b>Portal applications (LinkedIn, Naukri, Indeed, company sites):</b> nothing to do once Gmail sync is on. The confirmation email adds the row, and replies, rejections, interview invites and bounces update it.</li>
+      <li><b>On your phone:</b> open this page in Chrome, tap ⋮ → <i>Add to Home screen</i> → <i>Install</i>. Then in the LinkedIn or X app, tap <i>Share</i> on a hiring post and pick <i>Job Tracker</i>.</li>
+      <li><b>On your laptop:</b> drag this button to your bookmarks bar, then click it on any job post or tweet: <a class="bm" id="bm" href="#">Save to tracker</a></li>
+      <li><b>Leads:</b> ask Claude to "process my leads" to find the HR email, role and apply link and draft the email.</li>
+    </ol>
+  </details>
   <section class="add">
     <h2>Add an application</h2>
     <form id="addf">
@@ -105,9 +123,9 @@ details.hist ol{margin:6px 0 0;padding-left:18px}
 <div class="toast" id="toast" hidden></div>
 
 <script>
-const LABEL = {to_send:"To send", sent:"Sent", replied:"Replied", interview:"Interview", offer:"Offer", rejected:"Rejected", bounced:"Bounced", closed:"Closed"};
+const LABEL = {lead:"Lead", to_send:"To send", sent:"Sent", applied:"Applied", replied:"Replied", interview:"Interview", offer:"Offer", rejected:"Rejected", bounced:"Bounced", closed:"Closed"};
 const STATUSES = Object.keys(LABEL);
-let token = "", apps = [], filter = "", query = "", batch = "";
+let lastSync = null, token = "", apps = [], filter = "", query = "", batch = "";
 try { token = localStorage.getItem("tracker-token") || ""; } catch (e) {}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -128,7 +146,7 @@ async function api(method, path, body){
 async function load(){
   try {
     const j = await api("GET");
-    apps = j.applications; $("gate").hidden = true; $("app").hidden = false; render();
+    apps = j.applications; lastSync = j.lastSync; $("gate").hidden = true; $("app").hidden = false; render();
   } catch (e) {
     $("app").hidden = true; $("gate").hidden = false;
     $("gerr").textContent = e.status === 401 ? (token ? "That password didn't work." : "") : "Couldn't load: " + e.message;
@@ -140,7 +158,8 @@ function render(){
   apps.forEach(a => counts[a.status]++);
   const t = todayIST();
   const due = apps.filter(a => a.followUpDue && a.followUpDue <= t);
-  $("sub").textContent = `${apps.length} companies · ${counts.sent} waiting for a reply · ${due.length} follow-up${due.length === 1 ? "" : "s"} due`;
+  $("sub").textContent = `${apps.length} companies · ${counts.sent + counts.applied} waiting · ${counts.lead} lead${counts.lead === 1 ? "" : "s"} · ${due.length} follow-up${due.length === 1 ? "" : "s"} due` +
+    (lastSync ? ` · Gmail synced ${new Date(lastSync).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})}` : " · Gmail sync not set up yet");
   $("pipe").innerHTML = [["", "All", apps.length], ...STATUSES.map(s => [s, LABEL[s], counts[s]])]
     .map(([s, l, n]) => `<button data-s="${s}" aria-pressed="${filter === s}" style="--c:var(--s-${s || "to_send"})"><b>${n}</b><span>${l}</span></button>`).join("");
 
@@ -150,7 +169,7 @@ function render(){
 
   const q = query.toLowerCase();
   const rows = apps.filter(a => (!filter || a.status === filter) && (!batch || a.batch === batch) &&
-    (!q || [a.company, a.email, a.city, a.notes].join(" ").toLowerCase().includes(q)));
+    (!q || [a.company, a.email, a.city, a.notes, a.role, a.source, a.post].join(" ").toLowerCase().includes(q)));
   $("list").innerHTML = rows.length ? rows.map(row).join("") : `<p class="empty">No applications match.</p>`;
 }
 
@@ -159,10 +178,11 @@ function row(a){
   const hist = (a.history || []).slice().reverse().map(h => `<li>${esc(new Date(h.at).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))}: ${esc(h.text)}${h.source === "agent" ? " (by Claude)" : ""}</li>`).join("");
   return `<article class="row" data-id="${esc(a.id)}" style="--c:var(--s-${a.status})">
     <div class="co"><b>${esc(a.company)}</b>
-      <div class="meta">${a.city ? `<span>${esc(a.city)}</span>` : ""}<span>Batch ${esc(a.batch)}</span>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">source</a>` : ""}</div>
+      <div class="meta">${a.role && a.role !== "Backend Developer (fresher/intern)" ? `<span>${esc(a.role)}</span>` : ""}${a.city ? `<span>${esc(a.city)}</span>` : ""}<span>${esc(a.source || (/^\d$/.test(a.batch) ? "Cold email · batch " + a.batch : a.batch))}</span>${a.sourceUrl ? `<a href="${esc(a.sourceUrl)}" target="_blank" rel="noopener">post</a>` : ""}${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">${a.link.includes("mail.google") ? "email" : "source"}</a>` : ""}</div>
       <div class="mono">${esc(a.email || "no email")}${a.phone ? ` · ${esc(a.phone)}` : ""}</div></div>
     <div class="status"><select aria-label="Status for ${esc(a.company)}" data-f="status">${STATUSES.map(s => `<option value="${s}"${s === a.status ? " selected" : ""}>${LABEL[s]}</option>`).join("")}</select></div>
-    <div class="dates">${a.sentAt ? `Sent ${fmt(a.sentAt)}` : "Not sent yet"}${a.followUpDue ? `<br><span class="${late ? "late" : ""}">Follow up ${fmt(a.followUpDue)}${late ? " (due)" : ""}</span>` : ""}</div>
+    <div class="dates">${a.sentAt ? `${a.status === "applied" || a.batch === "portal" ? "Applied" : "Sent"} ${fmt(a.sentAt)}` : a.status === "lead" ? "Saved lead" : "Not sent yet"}${a.followUpDue ? `<br><span class="${late ? "late" : ""}">Follow up ${fmt(a.followUpDue)}${late ? " (due)" : ""}</span>` : ""}</div>
+    ${a.post ? `<p class="post">${esc(a.post.slice(0, 280))}${a.post.length > 280 ? "…" : ""}</p>` : ""}
     <div class="notes"><textarea data-f="notes" aria-label="Notes for ${esc(a.company)}" placeholder="Notes: who replied, interview time, next step">${esc(a.notes)}</textarea></div>
     ${hist ? `<details class="hist"><summary>History (${a.history.length})</summary><ol>${hist}</ol></details>` : ""}
   </article>`;
@@ -185,6 +205,9 @@ $("batch").addEventListener("change", e => { batch = e.target.value; render(); }
 $("refresh").addEventListener("click", () => load().then(() => toast("Up to date")));
 $("logout").addEventListener("click", () => { token = ""; try { localStorage.removeItem("tracker-token"); } catch (e) {} load(); });
 $("gate").addEventListener("submit", e => { e.preventDefault(); token = $("token").value.trim(); try { localStorage.setItem("tracker-token", token); } catch (e) {} load(); });
+$("bm").href = "javascript:(()=>{const s=String(getSelection()).slice(0,1500);open('" + location.origin + "/share.html?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)+'&text='+encodeURIComponent(s),'jt','width=440,height=560')})()";
+$("bm").addEventListener("click", e => { e.preventDefault(); toast("Drag this button to your bookmarks bar"); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 $("f-status").innerHTML = STATUSES.map(s => `<option value="${s}">${LABEL[s]}</option>`).join("");
 $("addf").addEventListener("submit", async e => {
   e.preventDefault();
