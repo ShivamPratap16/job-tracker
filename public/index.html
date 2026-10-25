@@ -19,6 +19,8 @@
   --accent:#2747b8; --accent-ink:#fff; --accent-soft:#e6ebfa;
   --s-lead:#0e7490; --s-applied:#3d5bd9; --s-to_send:#6b7380; --s-sent:#2747b8; --s-replied:#8a5a00; --s-interview:#7a3db8; --s-offer:#1d7a4e;
   --s-rejected:#a8323a; --s-bounced:#a8323a; --s-closed:#6b7380; --warn-soft:#fff4dc;
+  /* Chart series, in validated order (blue, aqua, violet, orange); --v5 is the "Other" slot after them. */
+  --v1:#2a78d6; --v2:#1baf7a; --v3:#6250d6; --v4:#eb6834; --track:#eceef2;
   --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
   --f-body:"Public Sans","Segoe UI",system-ui,sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
@@ -28,7 +30,8 @@
   --bg:#11151b; --surface:#1a2029; --fg:#e7ebf0; --muted:#97a2b0; --line:#2b3340;
   --accent:#8aa2ff; --accent-ink:#0d1220; --accent-soft:#232c45;
   --s-lead:#5ccbe0; --s-applied:#a9bbff; --s-to_send:#97a2b0; --s-sent:#8aa2ff; --s-replied:#f0b84d; --s-interview:#c49bff; --s-offer:#5fd19a;
-  --s-rejected:#ff8a8f; --s-bounced:#ff8a8f; --s-closed:#97a2b0; --warn-soft:#3a2f14; color-scheme:dark}}
+  --s-rejected:#ff8a8f; --s-bounced:#ff8a8f; --s-closed:#97a2b0; --warn-soft:#3a2f14;
+  --v1:#3987e5; --v2:#199e70; --v3:#9085e9; --v4:#d95926; --track:#242b36; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body)}
@@ -86,6 +89,57 @@ details.hist ol{margin:6px 0 0;padding-left:18px}
 .add form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:10px}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px}
 .empty{color:var(--muted);text-align:center;padding:24px}
+/* Views: dashboard (KPIs + charts), board (one column per status), list (the original detailed rows). */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:8px 14px;font-weight:600;font-size:14.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.dash{display:grid;gap:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.kpi span{font-size:12px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.kpi b{font-family:var(--f-display);font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi small{font-size:12.5px;color:var(--muted)}
+.grid2{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:12px;align-content:start;min-width:0}
+.card h2{font-size:16.5px}
+.card .sub{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}
+.legend i,.hb-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.hbars{display:grid;gap:7px}
+.hb{display:grid;grid-template-columns:minmax(70px,9.5em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13.5px}
+.hb > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb .track{display:flex;gap:2px;height:14px;min-width:0}
+.hb .seg{height:100%;border-radius:2px;min-width:3px}
+.hb .seg:last-child{border-radius:2px 4px 4px 2px}
+.hb .val{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px;min-width:3.5em;text-align:right}
+.hb.rate .track{background:var(--track);border-radius:4px}
+.days{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px}
+.days .yax{display:flex;flex-direction:column;justify-content:space-between;font-size:11.5px;color:var(--muted);text-align:right;height:150px;font-variant-numeric:tabular-nums}
+.days .plot{display:flex;gap:2px;align-items:flex-end;height:150px;border-bottom:1px solid var(--line);
+  background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.days .col{flex:1;display:flex;flex-direction:column-reverse;gap:2px;height:100%;cursor:default;min-width:0}
+.days .col:hover{background:var(--accent-soft);border-radius:4px 4px 0 0}
+.days .col i{display:block;border-radius:2px}
+.days .col i:last-child{border-radius:4px 4px 2px 2px}
+.days .xax{grid-column:2;display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);padding-top:4px}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.todo li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-size:13.5px}
+.todo .tag{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 7px;background:var(--bg);color:var(--c,var(--muted));border:1px solid currentColor;white-space:nowrap}
+.todo button{all:unset;cursor:pointer;font-weight:600}
+.todo button:hover,.todo button:focus-visible{text-decoration:underline}
+.todo .why{color:var(--muted)}
+.wrap.wide{max-width:1640px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.bcol{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:10px;display:grid;gap:8px;align-content:start;min-height:120px}
+.bcol.over{outline:2px dashed var(--c);outline-offset:-4px}
+.bcol h3{margin:0;font-size:14px;display:flex;justify-content:space-between;font-family:var(--f-display)}
+.bcol h3 span{color:var(--muted);font-variant-numeric:tabular-nums}
+.bcard{background:var(--bg);border-radius:8px;padding:8px 10px;cursor:grab;display:grid;gap:2px;font-size:13px;border:1px solid transparent}
+.bcard:hover{border-color:var(--line)}
+.bcard b{font-size:13.5px;overflow-wrap:anywhere}
+.bcard small{color:var(--muted);overflow-wrap:anywhere}
+.bmore{font-size:12.5px;color:var(--muted);text-align:center;cursor:pointer;background:none;border:0}
+.tip{position:fixed;z-index:10;pointer-events:none;background:var(--fg);color:var(--bg);font-size:12.5px;line-height:1.45;padding:6px 9px;border-radius:7px;max-width:260px;white-space:pre-line}
 @media (max-width:720px){.row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -95,14 +149,22 @@ details.hist ol{margin:6px 0 0;padding-left:18px}
     <div><h1>Job hunt tracker</h1><p class="sub" id="sub">Loading…</p></div>
     <div class="tools"><button class="btn" id="refresh">Refresh</button><button class="btn" id="logout">Lock</button></div>
   </header>
-  <nav class="pipe" id="pipe" aria-label="Filter by status"></nav>
-  <section class="due" id="due" hidden></section>
-  <section class="ready" id="ready" hidden></section>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="View">
+    <button role="tab" data-v="dash">Dashboard</button><button role="tab" data-v="board">Board</button><button role="tab" data-v="list">List</button>
+  </nav>
   <div class="tools">
     <input type="search" id="q" placeholder="Search company, email, city or notes" aria-label="Search">
-    <select id="batch" aria-label="Batch"><option value="">All batches</option><option value="1">Batch 1</option><option value="2">Batch 2</option><option value="portal">Portal applications</option><option value="lead">Leads</option><option value="manual">Added by hand</option></select>
+    <select id="batch" aria-label="Batch"></select>
+    <select id="sort" aria-label="Sort list"><option value="ready">Ready to send first</option><option value="updated">Recently updated</option><option value="sent">Recently sent</option><option value="az">Company A–Z</option></select>
   </div>
-  <main class="list" id="list"></main>
+  <section class="dash" id="v-dash"></section>
+  <section class="board" id="v-board" aria-label="Board: drag a card to another column to change its status"></section>
+  <div id="v-list" style="display:grid;gap:22px">
+    <nav class="pipe" id="pipe" aria-label="Filter by status"></nav>
+    <section class="due" id="due" hidden></section>
+    <section class="ready" id="ready" hidden></section>
+    <main class="list" id="list"></main>
+  </div>
   <details class="capture" id="capture">
     <summary>Capture applications automatically</summary>
     <ol>
@@ -133,12 +195,15 @@ details.hist ol{margin:6px 0 0;padding-left:18px}
   <p class="err" id="gerr"></p>
 </form>
 <div class="toast" id="toast" hidden></div>
+<div class="tip" id="tip" hidden></div>
 
 <script>
 const LABEL = {lead:"Lead", to_send:"To send", sent:"Sent", applied:"Applied", replied:"Replied", interview:"Interview", offer:"Offer", rejected:"Rejected", bounced:"Bounced", closed:"Closed"};
 const STATUSES = Object.keys(LABEL);
-let lastSync = null, token = "", apps = [], filter = "", query = "", batch = "";
-try { token = localStorage.getItem("tracker-token") || ""; } catch (e) {}
+let lastSync = null, token = "", apps = [], filter = "", query = "", batch = "", view = "dash", sort = "ready";
+try { token = localStorage.getItem("tracker-token") || ""; view = localStorage.getItem("tracker-view") || "dash"; } catch (e) {}
+const VIEWS = ["dash", "board", "list"];
+if (!VIEWS.includes(view)) view = "dash";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
@@ -165,6 +230,18 @@ async function load(){
   }
 }
 
+// Search and batch apply to every view; the status filter and sort only to the list.
+const matches = (a) => (!batch || a.batch === batch) &&
+  (!query || [a.company, a.email, a.city, a.notes, a.role, a.source, a.post, a.subject].join(" ").toLowerCase().includes(query.toLowerCase()));
+
+function batchOptions(){
+  const names = {portal: "Portal applications", lead: "Leads", manual: "Added by hand"};
+  const all = [...new Set(apps.map(a => a.batch).filter(Boolean))]
+    .sort((x, y) => (/^\d+$/.test(y) - /^\d+$/.test(x)) || (Number(x) - Number(y)) || x.localeCompare(y));
+  if (batch && !all.includes(batch)) batch = "";
+  $("batch").innerHTML = `<option value="">All batches</option>` + all.map(b => `<option value="${esc(b)}"${b === batch ? " selected" : ""}>${esc(names[b] || "Batch " + b)}</option>`).join("");
+}
+
 function render(){
   const counts = Object.fromEntries(STATUSES.map(s => [s, 0]));
   apps.forEach(a => counts[a.status]++);
@@ -172,23 +249,176 @@ function render(){
   const due = apps.filter(a => a.followUpDue && a.followUpDue <= t);
   $("sub").textContent = `${apps.length} companies · ${counts.sent + counts.applied} waiting · ${counts.lead} lead${counts.lead === 1 ? "" : "s"} · ${due.length} follow-up${due.length === 1 ? "" : "s"} due` +
     (lastSync ? ` · Gmail synced ${new Date(lastSync).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})}` : " · Gmail sync not set up yet");
+  batchOptions();
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === view));
+  $("app").classList.toggle("wide", view === "board");
+  $("v-dash").hidden = view !== "dash"; $("v-board").hidden = view !== "board"; $("v-list").hidden = view !== "list"; $("sort").hidden = view !== "list";
+  if (view === "dash") return renderDash();
+  if (view === "board") return renderBoard();
+  renderList(counts, due);
+}
+
+function renderList(counts, due){
   $("pipe").innerHTML = [["", "All", apps.length], ...STATUSES.map(s => [s, LABEL[s], counts[s]])]
     .map(([s, l, n]) => `<button data-s="${s}" aria-pressed="${filter === s}" style="--c:var(--s-${s || "to_send"})"><b>${n}</b><span>${l}</span></button>`).join("");
 
-  const dueBox = $("due");
-  dueBox.hidden = !due.length;
-  if (due.length) dueBox.innerHTML = `<h2>Follow up today</h2><ul>${due.map(a => `<li><b>${esc(a.company)}</b>, sent ${fmt(a.sentAt)}. Reply in the same Gmail thread.</li>`).join("")}</ul>`;
+  const dueBox = $("due"), dueHere = due.filter(matches);
+  dueBox.hidden = !dueHere.length;
+  if (dueHere.length) dueBox.innerHTML = `<h2>Follow up today</h2><ul>${dueHere.map(a => `<li><b>${esc(a.company)}</b>, sent ${fmt(a.sentAt)}. Reply in the same Gmail thread.</li>`).join("")}</ul>`;
 
   const ready = apps.filter(a => a.status === "to_send" && a.draft && a.email);
   $("ready").hidden = !ready.length || filter === "to_send";
   $("ready").innerHTML = `<div><b>${ready.length} email${ready.length === 1 ? "" : "s"} ready to send</b><div class="sub" style="margin:0">Written by Claude. Open each in Gmail, attach your resume, send, then mark it sent.</div></div><button class="btn primary" id="showready">Show them</button>`;
 
-  const q = query.toLowerCase();
-  const rows = apps.filter(a => (!filter || a.status === filter) && (!batch || a.batch === batch) &&
-    (!q || [a.company, a.email, a.city, a.notes, a.role, a.source, a.post, a.subject].join(" ").toLowerCase().includes(q)));
+  const rows = apps.filter(a => (!filter || a.status === filter) && matches(a));
   // Drafts waiting to be sent come first. The order is fixed at load time so a row doesn't jump when you mark it sent.
-  rows.sort((x, y) => readyFirst.has(y.id) - readyFirst.has(x.id));
-  $("list").innerHTML = rows.length ? rows.map(row).join("") : `<p class="empty">No applications match.</p>`;
+  const by = {
+    ready: (x, y) => readyFirst.has(y.id) - readyFirst.has(x.id),
+    updated: (x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || "")),
+    sent: (x, y) => String(y.sentAt || "").localeCompare(String(x.sentAt || "")),
+    az: (x, y) => x.company.localeCompare(y.company),
+  };
+  rows.sort(by[sort] || by.ready);
+  // Rendering 800+ rows with drafts is slow on phones; show the first 150 and let the user ask for the rest.
+  const shown = rows.slice(0, listLimit);
+  $("list").innerHTML = rows.length
+    ? shown.map(row).join("") + (rows.length > shown.length ? `<button class="btn" id="more" style="justify-self:center">Show ${Math.min(150, rows.length - shown.length)} more (${rows.length - shown.length} hidden)</button>` : "")
+    : `<p class="empty">No applications match.</p>`;
+}
+let listLimit = 150;
+
+// ---- Dashboard ----
+// Contacted = an email or application actually went out. A reply includes rejections (someone answered).
+const OUTCOMES = [
+  ["wait", "Waiting", "var(--v1)"], ["rep", "Replied", "var(--v2)"], ["int", "Interview / offer", "var(--v3)"], ["no", "Rejected / bounced", "var(--v4)"],
+];
+const outcome = (a) => ["interview", "offer"].includes(a.status) ? "int" : a.status === "replied" ? "rep" : ["rejected", "bounced", "closed"].includes(a.status) ? "no" : "wait";
+const isContacted = (a) => !["lead", "to_send"].includes(a.status);
+const isReply = (a) => ["replied", "interview", "offer", "rejected"].includes(a.status);
+const channelOf = (a) => /^\d+$/.test(a.batch || "") ? "Cold email" : a.batch === "portal" ? "Job portals" : a.batch === "lead" ? "Saved leads" : "Added by hand";
+const pct = (n, d) => d ? Math.round(100 * n / d) + "%" : "–";
+const plural = (n, w, many = w + "s") => `${n} ${n === 1 ? w : many}`;
+const addDays = (d, n) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+// First time a row reached a status, from its history ("status: sent → replied"). Rows the Gmail sync created
+// straight into a status have no such line, so fall back to updatedAt.
+function reachedOn(a, statuses){
+  const h = (a.history || []).find(h => statuses.some(s => h.text.includes("→ " + s)));
+  return (h ? h.at : statuses.includes(a.status) ? a.updatedAt : "")?.slice(0, 10) || "";
+}
+
+function hbar(label, segs, total, val, tip){
+  // segs: [[count, color, name]]; bar length is relative to `total` (the largest row), so rows compare.
+  const parts = segs.filter(([n]) => n > 0).map(([n, c, name]) => `<i class="seg" style="width:${100 * n / total}%;background:${c}" data-tip="${esc(label)}\n${esc(name)}: ${n}"></i>`).join("");
+  return `<div class="hb"${tip ? ` data-tip="${esc(tip)}"` : ""}><span title="${esc(label)}">${esc(label)}</span><div class="track">${parts}</div><span class="val">${val}</span></div>`;
+}
+
+function renderDash(){
+  const A = apps.filter(matches), t = todayIST(), weekAgo = addDays(t, -6);
+  const contacted = A.filter(isContacted), replies = contacted.filter(isReply);
+  const interviews = A.filter(a => ["interview", "offer"].includes(a.status));
+  const ready = A.filter(a => a.status === "to_send" && a.draft && a.email);
+  const due = A.filter(a => a.followUpDue && a.followUpDue <= t);
+  const thisWeek = contacted.filter(a => a.sentAt && a.sentAt >= weekAgo).length;
+  const kpi = (label, value, note) => `<div class="kpi"><span>${label}</span><b>${value}</b><small>${note}</small></div>`;
+
+  // Funnel: each stage is a subset of the one before it.
+  const stages = [["Contacted", contacted.length], ["Got a reply", replies.length], ["Interview / offer", interviews.length], ["Offer", A.filter(a => a.status === "offer").length]];
+  const funnel = stages.map(([l, n], i) => hbar(l, [[n, "var(--v1)", l]], stages[0][1] || 1, `${n}${i ? ` · ${pct(n, stages[0][1])}` : ""}`)).join("");
+
+  // Things to do, most urgent first.
+  const notesAction = A.filter(a => /ACTION/.test(a.notes || "") && !["rejected", "closed"].includes(a.status));
+  const todo = [
+    ...A.filter(a => a.status === "interview").map(a => ["Interview", "var(--s-interview)", a, (a.notes || "").split("\n").at(-1) || a.role || "Prepare"]),
+    ...A.filter(a => a.status === "replied").map(a => ["Reply", "var(--s-replied)", a, ((a.notes || "").match(/ACTION:?\s*([^\n]*)/) || [])[1] || "They replied: answer in the Gmail thread"]),
+    ...notesAction.filter(a => !["interview", "replied"].includes(a.status)).map(a => ["Action", "var(--s-replied)", a, (a.notes.match(/ACTION:?\s*([^\n]*)/) || [])[1] || a.notes]),
+    ...due.map(a => ["Follow up", "var(--s-sent)", a, `Sent ${fmt(a.sentAt)}, no reply yet`]),
+  ];
+  const todoHtml = todo.length
+    ? `<ul class="todo">${todo.slice(0, 12).map(([tag, c, a, why]) => `<li><span class="tag" style="--c:${c}">${tag}</span><div><button data-goto="${esc(a.company)}">${esc(a.company)}</button> <span class="why">· ${esc(why.slice(0, 120))}</span></div></li>`).join("")}</ul>${todo.length > 12 ? `<p class="sub">+${todo.length - 12} more in the list</p>` : ""}`
+    : `<p class="sub">Nothing urgent. Send a few of the ${ready.length} ready emails.</p>`;
+
+  // Last 30 days: what went out each day, by channel, and replies received.
+  const days = [...Array(30)].map((_, i) => addDays(t, i - 29));
+  const SER = [["Cold email", "var(--v1)"], ["Job portals", "var(--v4)"], ["Other", "var(--v2)"]];
+  const perDay = days.map(d => {
+    const out = contacted.filter(a => a.sentAt === d);
+    return { d, n: SER.map(([s]) => out.filter(a => (channelOf(a) === s) || (s === "Other" && !["Cold email", "Job portals"].includes(channelOf(a)))).length),
+      replies: A.filter(a => isReply(a) && reachedOn(a, ["replied", "interview", "offer", "rejected"]) === d).length };
+  });
+  const maxDay = Math.max(4, ...perDay.map(p => p.n.reduce((s, x) => s + x, 0)));
+  const top = Math.ceil(maxDay / 4) * 4;
+  const bars = perDay.map(p => {
+    const sum = p.n.reduce((s, x) => s + x, 0);
+    const segs = p.n.map((n, i) => n ? `<i style="height:${100 * n / top}%;background:${SER[i][1]}"></i>` : "").join("");
+    const tip = `${fmt(p.d)}: ${sum} sent` + p.n.map((n, i) => n ? `\n${SER[i][0]}: ${n}` : "").join("") + (p.replies ? `\nReplies received: ${p.replies}` : "");
+    return `<div class="col" data-tip="${esc(tip)}">${segs}</div>`;
+  }).join("");
+  const total30 = perDay.reduce((s, p) => s + p.n.reduce((a, b) => a + b, 0), 0);
+  const replies30 = perDay.reduce((s, p) => s + p.replies, 0);
+
+  // Outcomes per batch and reply rate per channel.
+  const groups = [...new Set(contacted.map(a => a.batch || "manual"))]
+    .sort((x, y) => (/^\d+$/.test(y) - /^\d+$/.test(x)) || (Number(x) - Number(y)) || x.localeCompare(y));
+  const bName = (b) => /^\d+$/.test(b) ? "Batch " + b : {portal: "Portals", lead: "Leads", manual: "By hand"}[b] || b;
+  const bRows = groups.map(b => { const r = contacted.filter(a => (a.batch || "manual") === b); return [b, r]; });
+  const bMax = Math.max(1, ...bRows.map(([, r]) => r.length));
+  const batchHtml = bRows.map(([b, r]) => hbar(bName(b), OUTCOMES.map(([k, l, c]) => [r.filter(a => outcome(a) === k).length, c, l]), bMax,
+    `${r.length} · ${pct(r.filter(isReply).length, r.length)}`)).join("");
+  const chans = ["Cold email", "Job portals", "Saved leads", "Added by hand"].map(c => [c, contacted.filter(a => channelOf(a) === c)]).filter(([, r]) => r.length);
+  const chanHtml = chans.map(([c, r]) => { const n = r.filter(isReply).length; return `<div class="hb rate">${`<span>${esc(c)}</span><div class="track"><i class="seg" style="width:${r.length ? 100 * n / r.length : 0}%;background:var(--v1)" data-tip="${esc(c)}\n${n} replies from ${r.length} sent"></i></div><span class="val">${pct(n, r.length)}</span>`}</div>`; }).join("");
+
+  // Where the companies are (top 10 cities, everything else folded into "Other").
+  const cityOf = (a) => (a.city || "").split(/[,(/]/)[0].trim().replace(/^Bangalore$/i, "Bengaluru").replace(/^Gurgaon$/i, "Gurugram").replace(/^New Delhi$/i, "Delhi") || "";
+  const cityCount = {};
+  A.forEach(a => { const c = cityOf(a); if (c) cityCount[c] = (cityCount[c] || 0) + 1; });
+  const cityList = Object.entries(cityCount).sort((x, y) => y[1] - x[1]);
+  const other = cityList.slice(10).reduce((s, [, n]) => s + n, 0);
+  const cities = [...cityList.slice(0, 10), ...(other ? [["Other", other]] : [])];
+  const cMax = Math.max(1, ...cities.map(([, n]) => n));
+  const cityHtml = cities.map(([c, n]) => hbar(c, [[n, "var(--v1)", "Companies"]], cMax, n)).join("") || `<p class="sub">No cities recorded.</p>`;
+
+  $("v-dash").innerHTML = `
+    <div class="kpis">
+      ${kpi("Contacted", contacted.length, `${thisWeek} in the last 7 days`)}
+      ${kpi("Reply rate", pct(replies.length, contacted.length), `${plural(replies.length, "reply", "replies")} incl. rejections`)}
+      ${kpi("Interviews", interviews.length, `${pct(interviews.length, contacted.length)} of contacted`)}
+      ${kpi("Ready to send", ready.length, ready.length ? "Drafts written, waiting for you" : "Queue is empty")}
+      ${kpi("Follow-ups due", due.length, due.length ? "Nudge them in the same thread" : "None today")}
+    </div>
+    <div class="grid2">
+      <section class="card"><div><h2>Needs your action</h2><p class="sub">Interviews, replies, open tasks from notes, and due follow-ups</p></div>${todoHtml}</section>
+      <section class="card"><div><h2>Pipeline</h2><p class="sub">Share of everyone you contacted who reached each stage</p></div><div class="hbars">${funnel}</div></section>
+    </div>
+    <section class="card">
+      <div><h2>Sent per day, last 30 days</h2><p class="sub">${total30} sent · ${plural(replies30, "reply", "replies")} received in this period. Hover a day for details.</p></div>
+      <div class="legend">${SER.map(([s, c]) => `<span><i style="background:${c}"></i>${s}</span>`).join("")}</div>
+      <div class="days"><div class="yax"><span>${top}</span><span>${top / 2}</span><span>0</span></div><div class="plot">${bars}</div>
+        <div class="xax"><span>${fmt(days[0])}</span><span>${fmt(days[15])}</span><span>Today</span></div></div>
+    </section>
+    <div class="grid2">
+      <section class="card"><div><h2>Results by batch</h2><p class="sub">Contacted · reply rate</p></div>
+        <div class="legend">${OUTCOMES.map(([, l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>
+        <div class="hbars">${batchHtml || `<p class="sub">Nothing sent yet.</p>`}</div></section>
+      <div style="display:grid;gap:14px;align-content:start">
+        <section class="card"><div><h2>Reply rate by channel</h2><p class="sub">Replies (incl. rejections) per contact</p></div><div class="hbars">${chanHtml || `<p class="sub">Nothing sent yet.</p>`}</div></section>
+        <section class="card"><div><h2>Top cities</h2><p class="sub">All companies in this view</p></div><div class="hbars">${cityHtml}</div></section>
+      </div>
+    </div>`;
+}
+
+// ---- Board: one column per status; drag a card to change its status ----
+const BOARD_LIMIT = 40;
+const boardOpen = new Set();
+function renderBoard(){
+  const A = apps.filter(matches);
+  $("v-board").innerHTML = STATUSES.map(s => {
+    const rows = A.filter(a => a.status === s).sort((x, y) => String(y.updatedAt || "").localeCompare(String(x.updatedAt || "")));
+    const shown = boardOpen.has(s) ? rows : rows.slice(0, BOARD_LIMIT);
+    return `<div class="bcol" data-s="${s}" style="--c:var(--s-${s})"><h3>${LABEL[s]} <span>${rows.length}</span></h3>
+      ${shown.map(a => `<div class="bcard" draggable="true" data-id="${esc(a.id)}" title="Drag to another column to change status. Click to open in the list.">
+        <b>${esc(a.company)}</b><small>${esc([a.city, a.sentAt ? fmt(a.sentAt) : "", a.role && !/^(Backend Developer \(fresher\/intern\)|Software Developer \(fresher\))$/.test(a.role) ? a.role : ""].filter(Boolean).join(" · ") || a.email || "")}</small></div>`).join("")}
+      ${rows.length > shown.length ? `<button class="bmore" data-more="${s}">Show all ${rows.length}</button>` : ""}</div>`;
+  }).join("");
 }
 
 function row(a){
@@ -258,10 +488,50 @@ ${a.draft}`;
     toast(`Marked sent · follow up ${fmt(u.followUpDue)}`);
   }
 });
-document.addEventListener("click", e => { if (e.target.id === "showready") { filter = "to_send"; render(); } });
-$("pipe").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.s; render(); });
-$("q").addEventListener("input", e => { query = e.target.value.trim(); render(); });
-$("batch").addEventListener("change", e => { batch = e.target.value; render(); });
+document.addEventListener("click", e => {
+  if (e.target.id === "showready") { filter = "to_send"; render(); }
+  if (e.target.id === "more") { listLimit += 150; render(); }
+});
+$("pipe").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.s; listLimit = 150; render(); });
+$("q").addEventListener("input", e => { query = e.target.value.trim(); listLimit = 150; render(); });
+$("batch").addEventListener("change", e => { batch = e.target.value; listLimit = 150; render(); });
+$("sort").addEventListener("change", e => { sort = e.target.value; render(); });
+
+function setView(v){ view = v; try { localStorage.setItem("tracker-view", v); } catch (e) {} hideTip(); render(); }
+// Open one company in the list view (from a dashboard item or a board card).
+function openInList(company){ query = company; $("q").value = company; filter = ""; listLimit = 150; setView("list"); window.scrollTo(0, 0); }
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b) setView(b.dataset.v); });
+$("v-dash").addEventListener("click", e => { const b = e.target.closest("[data-goto]"); if (b) openInList(b.dataset.goto); });
+
+const board = $("v-board");
+board.addEventListener("click", e => {
+  const more = e.target.closest("[data-more]");
+  if (more) { boardOpen.add(more.dataset.more); render(); return; }
+  const card = e.target.closest(".bcard");
+  if (card) openInList(apps.find(a => a.id === card.dataset.id).company);
+});
+board.addEventListener("dragstart", e => { const c = e.target.closest(".bcard"); if (c) { e.dataTransfer.setData("text/plain", c.dataset.id); e.dataTransfer.effectAllowed = "move"; hideTip(); } });
+board.addEventListener("dragover", e => { const col = e.target.closest(".bcol"); if (!col) return; e.preventDefault(); board.querySelectorAll(".over").forEach(x => x !== col && x.classList.remove("over")); col.classList.add("over"); });
+board.addEventListener("dragleave", e => { const col = e.target.closest(".bcol"); if (col && !col.contains(e.relatedTarget)) col.classList.remove("over"); });
+board.addEventListener("drop", e => {
+  const col = e.target.closest(".bcol"); if (!col) return;
+  e.preventDefault(); col.classList.remove("over");
+  const id = e.dataTransfer.getData("text/plain"), a = apps.find(x => x.id === id);
+  if (a && a.status !== col.dataset.s) update(id, {status: col.dataset.s});
+});
+
+// Hover tooltip for chart marks and bars (anything with data-tip).
+const tip = $("tip");
+function hideTip(){ tip.hidden = true; }
+document.addEventListener("pointermove", e => {
+  const el = e.target.closest?.("[data-tip]");
+  if (!el || e.pointerType === "touch") return hideTip();
+  tip.textContent = el.dataset.tip; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, e.clientX + 12)) + "px";
+  tip.style.top = (e.clientY + 16 + r.height > innerHeight ? e.clientY - r.height - 10 : e.clientY + 16) + "px";
+});
+document.addEventListener("scroll", hideTip, {passive: true});
 $("refresh").addEventListener("click", () => load().then(() => toast("Up to date")));
 $("logout").addEventListener("click", () => { token = ""; try { localStorage.removeItem("tracker-token"); } catch (e) {} load(); });
 $("gate").addEventListener("submit", e => { e.preventDefault(); token = $("token").value.trim(); try { localStorage.setItem("tracker-token", token); } catch (e) {} load(); });
