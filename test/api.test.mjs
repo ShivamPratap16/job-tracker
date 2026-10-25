@@ -38,6 +38,15 @@ test("validation rejects bad status, dates and unknown fields", () => {
   assert.match(validate({ salary: 1 }, { partial: true })[0], /unknown field/);
 });
 
+test("interview time accepts a date or a date and time, and can be cleared", () => {
+  assert.deepEqual(validate({ interviewAt: "2026-10-27T10:00" }, { partial: true }), []);
+  assert.deepEqual(validate({ interviewAt: "2026-10-27" }, { partial: true }), []);
+  assert.deepEqual(validate({ interviewAt: "" }, { partial: true }), []);
+  assert.match(validate({ interviewAt: "27 Oct 10am" }, { partial: true })[0], /interviewAt must be/);
+  const b = applyPatch({ id: "x", status: "interview", history: [] }, { interviewAt: "2026-10-27T10:00" });
+  assert.equal(b.history.at(-1).text, "interview time: — → 2026-10-27T10:00");
+});
+
 test("patch records history and no-op patches change nothing", () => {
   const a = { id: "x", status: "sent", history: [] };
   const b = applyPatch(a, { status: "interview" }, "agent");
